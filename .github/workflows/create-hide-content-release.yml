@@ -9,11 +9,11 @@ jobs:
   build-hide-content-extension:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     - name: Use Node.js
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v7
       with:
-        node-version: '20.x'
+        node-version: '24.x'
     - name: Build chrome
       run: |
         mkdir artifact
@@ -41,7 +41,7 @@ jobs:
         web-ext sign --channel=unlisted
         mv $(find ./web-ext-artifacts -name "*.xpi" -type f) "../artifact/firefox.xpi"
     - name: Upload artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: hide-content-extension
         path: "./artifact"
@@ -54,7 +54,7 @@ jobs:
       contents: write
     steps:
     - name: Download hide content extension
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v8
       with:
         name: hide-content-extension
         path: hide-content-extension
