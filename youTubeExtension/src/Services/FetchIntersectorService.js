@@ -127,7 +127,7 @@ class FetchIntersectorService {
         });
 
         if (document.body) {
-            checkBody(document.body);
+            this.checkBody(document.body);
         }
 
         this.wrapResponse(window);

@@ -6,49 +6,9 @@ import ReactRenderer from '../../../utils/ReactRenderer';
 import triggerEvent from '../../../utils/triggerEvent';
 import randomString from '../../../utils/randomString';
 import RootElement from '../../../components/RootElement';
+import { getChannelNames, getIsMusicChannel, getVideoDuration, getVideoTitle } from './extraction';
 import './FilterRecommendedVideosService.css';
 
-
-function getChannelName(container) {
-    const channelNameElement = container.querySelector(
-        '#metadata > #byline-container > #channel-name > #container > #text-container > #text,yt-lockup-metadata-view-model > div > span.yt-core-attributed-string,yt-content-metadata-view-model > div > span.yt-core-attributed-string',
-    );
-    return channelNameElement ? channelNameElement.innerText : null;
-}
-
-function getIsMusic(container) {
-    return !!container.querySelector(
-        '#channel-name > ytd-badge-supported-renderer > div[aria-label="Official Artist Channel"],yt-lockup-metadata-view-model > div span.yt-icon-shape.yt-spec-icon-shape',
-    );
-}
-
-function getVideoContainerTitle(container) {
-    const titleElement = container.querySelector('span#video-title,a.yt-lockup-metadata-view-model-wiz__title');
-    return titleElement ? titleElement.innerText : '';
-}
-
-function normalizeDuration(text) {
-    const parts = text.trim().split(':');
-    let hours, minutes, seconds;
-    if (parts.length === 2) {
-        hours = '';
-        minutes = parts[0];
-        seconds = parts[1];
-    } else if (parts.length === 3) {
-        hours = parts[0];
-        minutes = parts[1];
-        seconds = parts[2];
-    } else {
-        return '';
-    }
-
-    return `${hours.padStart(5, '0')}:${minutes.padStart(2, '0')}:${seconds.padStart(2, '0')}`;
-}
-
-function getVideoContainerDuration(container) {
-    const durationElement = container.querySelector('ytd-thumbnail-overlay-time-status-renderer #text, yt-thumbnail-view-model div.badge-shape-wiz__text');
-    return durationElement ? normalizeDuration(durationElement.innerText) : '';
-}
 
 export default class FilterRecommendedVideosService {
     constructor({ videoOpenService }) {
@@ -170,42 +130,46 @@ export default class FilterRecommendedVideosService {
         if (!last) {
             return false;
         }
-        const { domContainer, childrenCount, timestamp, videoContainers } = last;
+
+        const { domContainers, timestamp, videoContainers } = last;
+        const randomIndex = Math.floor(Math.random() * videoContainers.length);
         return (
             Date.now() > timestamp + 5000 &&
-            domContainer instanceof Node &&
-            domContainer.childElementCount === childrenCount &&
-            !document.contains(domContainer) &&
+            domContainers.every(({ domContainer, childrenCount }) => (
+                domContainer instanceof Node &&
+                domContainer.childElementCount === childrenCount &&
+                !document.contains(domContainer)
+            )) &&
             videoContainers.length !== 0 &&
-            FilterRecommendedVideosService.isVideoIdUpToDate(videoContainers[0]) &&
-            FilterRecommendedVideosService.isVideoIdUpToDate(videoContainers[videoContainers.length - 1])
+            FilterRecommendedVideosService.isVideoIdUpToDate(videoContainers[randomIndex])
         );
     }
 
-    static getVideoContainersContainer() {
-        return document.querySelector('#items > ytd-item-section-renderer > #contents') ||
-            document.querySelector('ytd-watch-next-secondary-results-renderer > #items');
+    static getVideoContainersContainers() {
+        return Array.from(document.querySelectorAll('#items > ytd-item-section-renderer > #contents'));
     }
 
     static getVideoContainers() {
-        const domContainer = FilterRecommendedVideosService.getVideoContainersContainer();
-        const videoContainers = domContainer && Array.from(domContainer.querySelectorAll(
+        const domContainers = FilterRecommendedVideosService.getVideoContainersContainers();
+        const videoContainers = domContainers.flatMap(c => Array.from(c.querySelectorAll(
             'ytd-compact-video-renderer,ytd-compact-playlist-renderer,ytd-compact-movie-renderer,yt-lockup-view-model',
-        )).map(container => {
+        ))).map(container => {
             const { videoId, type } = getVideoIdAndTypeFromContainer(container);
             return {
                 videoId,
-                channelName: getChannelName(container),
-                isMusicChannel: getIsMusic(container),
+                channelNames: getChannelNames(container),
+                isMusicChannel: getIsMusicChannel(container),
                 type,
-                title: getVideoContainerTitle(container),
-                duration: getVideoContainerDuration(container),
+                title: getVideoTitle(container),
+                duration: getVideoDuration(container),
                 container,
             };
         }) || [];
         return {
-            domContainer,
-            childrenCount: domContainer ? domContainer.childElementCount : -1,
+            domContainers: domContainers.map(domContainer => ({
+                domContainer,
+                childrenCount: domContainer.childElementCount,
+            })),
             timestamp: Date.now(),
             videoContainers,
         };
@@ -326,11 +290,11 @@ export default class FilterRecommendedVideosService {
         );
     }
 
-    isChannelFiltered({ channelName, isMusicChannel }) {
+    isChannelFiltered({ channelNames, isMusicChannel }) {
         if (!this.filter.channels || !this.filter.channels.length) {
             return false;
         }
-        return !this.filter.channels.some(c => c.channelName === channelName && c.isMusicChannel === isMusicChannel);
+        return !this.filter.channels.some(c => channelNames.includes(c.channelName) && c.isMusicChannel === isMusicChannel);
     }
 
     isTypeFiltered({ type }) {
@@ -392,7 +356,7 @@ export default class FilterRecommendedVideosService {
                     compareValue = FilterRecommendedVideosService.compareTitle(a, b);
                     break;
                 case 'channel':
-                    compareValue = FilterRecommendedVideosService.compareChannelName(a, b);
+                    compareValue = FilterRecommendedVideosService.compareChannelNames(a, b);
                     break;
                 case 'duration':
                     compareValue = FilterRecommendedVideosService.compareDuration(a, b);
@@ -417,8 +381,10 @@ export default class FilterRecommendedVideosService {
         return a.localeCompare(b);
     }
 
-    static compareChannelName({ channelName: a }, { channelName: b }) {
-        return a.localeCompare(b);
+    static compareChannelNames({ channelNames: a }, { channelNames: b }) {
+        const aKey = a.toSorted((x, y) => x.localeCompare(y)).join(' | ');
+        const bKey = b.toSorted((x, y) => x.localeCompare(y)).join(' | ');
+        return aKey.localeCompare(bKey);
     }
 
     static compareDuration({ duration: a }, { duration: b }) {
@@ -451,12 +417,14 @@ export default class FilterRecommendedVideosService {
 
     handleLoadVideos() {
         const loadVideosClassName = 'yt-extension-load-recommanded-videos';
-        const container = FilterRecommendedVideosService.getVideoContainersContainer();
-        if (this.actions.isLoadVideos) {
-            container?.classList.add(loadVideosClassName);
-        } else {
-            container?.classList.remove(loadVideosClassName);
-        }
+        const containers = FilterRecommendedVideosService.getVideoContainersContainers();
+        containers.forEach(container => {
+            if (this.actions.isLoadVideos) {
+                container?.classList.add(loadVideosClassName);
+            } else {
+                container?.classList.remove(loadVideosClassName);
+            }
+        });
     }
 
     updateChannels(videoContainers) {
@@ -464,14 +432,17 @@ export default class FilterRecommendedVideosService {
             videoContainers = [];
         }
         const channels = videoContainers.reduce((map, container) => {
-            const key = `${container.channelName}|${container.isMusicChannel}`;
-            if (!map.has(key)) {
-                map.set(key, {
-                    ...container,
-                    count: 0,
-                });
-            }
-            map.get(key).count++;
+            container.channelNames.forEach(channelName => {
+                const key = `${channelName}|${container.isMusicChannel}`;
+                if (!map.has(key)) {
+                    map.set(key, {
+                        ...container,
+                        channelName,
+                        count: 0,
+                    });
+                }
+                map.get(key).count++;
+            });
             return map;
         }, new Map());
 
