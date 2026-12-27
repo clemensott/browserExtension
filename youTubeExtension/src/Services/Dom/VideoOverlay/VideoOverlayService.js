@@ -95,12 +95,13 @@ export default class VideoOverlayService {
 
         const shortWatchVideos = [
             'div#actions.ytd-reel-player-overlay-renderer',
+            'div.ytReelPlayerOverlayViewModelActionsContainer',
         ]
             .flatMap(selector => Array.from(document.querySelectorAll(selector)))
             .map(container => ({
                 container,
                 getVideoId: () => getVideoIdOfShortVideoContainer(container),
-                additionalClassName: 'yt-video-user-state-watch',
+                additionalClassName: 'yt-video-user-state-watch yt-video-user-state-watch-short',
                 addRootContainerClass: 'yt-video-user-state-watch-root',
             }));
 

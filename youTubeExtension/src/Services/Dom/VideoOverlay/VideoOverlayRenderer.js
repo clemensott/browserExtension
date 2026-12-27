@@ -22,7 +22,7 @@ export default class VideoOverlayRenderer {
         let element = container.querySelector(`.${className}`);
         if (!element) {
             element = document.createElement('span');
-            element.classList.add(className, additionalClassName);
+            element.classList.add(className, ...additionalClassName.split(' '));
             const refNode = insertReferenceNodeSelector && container.querySelector(insertReferenceNodeSelector);
             container.insertBefore(element, refNode);
         }

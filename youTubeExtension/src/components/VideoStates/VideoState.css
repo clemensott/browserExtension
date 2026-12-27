@@ -17,7 +17,7 @@ div.overlay.ytd-reel-video-renderer {
     overflow: visible!important;
 }
 
-div.ytd-reel-player-overlay-renderer > .yt-video-user-state-container.yt-video-user-state-watch > div.yt-video-user-state-item {
+.yt-video-user-state-container.yt-video-user-state-watch.yt-video-user-state-watch-short > div.yt-video-user-state-item {
     flex-direction: column;
 }
 
@@ -68,6 +68,7 @@ ytm-shorts-lockup-view-model-v2 > .yt-video-user-state-container {
 
 ytd-rich-shelf-renderer[is-shorts] ytd-rich-item-renderer > .yt-video-user-state-container,
 ytd-rich-item-renderer[is-shorts-grid] > .yt-video-user-state-container,
+ytd-rich-item-renderer.ytdRichItemRendererIsShortsGrid > .yt-video-user-state-container,
 ytm-shorts-lockup-view-model-v2 > .yt-video-user-state-container {
     margin-top: calc(150% - var(--yt-video-user-state-collapse-height));
 }
@@ -82,6 +83,8 @@ ytd-rich-shelf-renderer[is-shorts] ytd-rich-item-renderer:hover > .yt-video-user
 ytd-rich-shelf-renderer[is-shorts] ytd-rich-item-renderer > .yt-video-user-state-container.yt-video-user-state-container-not-collapse,
 ytd-rich-item-renderer[is-shorts-grid]:hover > .yt-video-user-state-container,
 ytd-rich-item-renderer[is-shorts-grid] > .yt-video-user-state-container.yt-video-user-state-container-not-collapse,
+ytd-rich-item-renderer.ytdRichItemRendererIsShortsGrid:hover > .yt-video-user-state-container,
+ytd-rich-item-renderer.ytdRichItemRendererIsShortsGrid > .yt-video-user-state-container.yt-video-user-state-container-not-collapse,
 ytm-shorts-lockup-view-model-v2:hover > .yt-video-user-state-container,
 ytm-shorts-lockup-view-model-v2 > .yt-video-user-state-container.yt-video-user-state-container-not-collapse {
     margin-top: calc(150% - var(--yt-video-user-state-open-height));
@@ -209,7 +212,7 @@ div#info-text.style-scope.ytd-video-primary-info-renderer {
     height: var(--yt-video-user-state-open-height);
 }
 
-div.ytd-reel-player-overlay-renderer > .yt-video-user-state-container.yt-video-user-state-watch > .yt-video-user-state-item { 
+.yt-video-user-state-container.yt-video-user-state-watch.yt-video-user-state-watch-short > .yt-video-user-state-item { 
     width: 40px;
     height: 150px;
 }
@@ -329,4 +332,12 @@ h1.ytd-watch-metadata.yt-video-user-state-watch-root {
 
 .yt-video-user-state-watch-root>yt-formatted-string {
     flex-grow: 1;
+}
+
+ytd-reel-video-renderer .overlay.ytd-reel-video-renderer {
+  width: calc(var(--ytd-shorts-player-width) + 112px);
+  min-width: 427px;
+  /* original values */
+  /* width: calc(var(--ytd-shorts-player-width) + 72px); */
+  /* min-width: 387px; */
 }
